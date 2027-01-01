@@ -30,6 +30,7 @@ export class Guide {
     const g = this.g, p = g.player, l = this.last; if (l && p.z < 300 === l.z < 300) { this.moved += Math.min(1, dist(p, l)); this.turned += Math.abs(g.look.yaw - l.yaw); } this.last = { x: p.x, z: p.z, yaw: g.look.yaw };
     const T = this.tut, m = g.mode; if (T[m] === 0 && this.moved > 4 && this.turned > .5) this.step(1);
     if (m === 'resident') { if (T.resident === 3 && ((g.ctl.inv.lamp && g.ctl.inv.oil) || g.has('lamp'))) this.step(4); if (T.resident === 4 && g.has('lamp')) this.step(5); if (T.resident === 1 && g.isNight) this.step(2); }
+    else if (g.hunt && g.easy) { if (T.caller > 0 && T.caller < 5 && g.hunt.taken) this.step(5); }
     else if (g.hunt) { if (T.caller === 1 && g.has('find')) this.step(2); if (T.caller > 0 && T.caller < 4 && g.hunt.letin) this.step(4); if (T.caller > 0 && T.caller < 5 && g.hunt.taken) this.step(5); }
   }
 
@@ -95,6 +96,7 @@ export class Guide {
   m_protect() { const w = this.g.world, h = this.near('bed', w.hides.filter(h => h.type === 'bed' && h.ok && h.b?.ward.lit && h.label.includes('bed'))); return { text: 'Share a lit house with two others tonight. Rest in a bed to skip to dusk.', at: h ? { x: h.x, z: h.z, y: 1.1, label: 'Rest here' } : this.shelter() || undefined }; }
 
   planCaller() {
+    if (this.g.easy) return this.g.ctl.ez.plan();
     const g = this.g, w = g.world, a = g.player, h = g.hunt, touch = g.input.touch, n = this.tut.caller, S = k => n < 5 ? `First night, step ${k} of 5` : ''; if (!h) return null; const count = `The sheet: ${h.taken} of ${h.quota}`, L = touch ? 'Tap Listen' : 'Press F', E = touch ? 'the red button' : 'E';
     if (h.taken >= h.quota || (g.hour > 4.9 && g.hour < 6)) { const T = g.turfOf(a), s = a.z < (T.z0 + T.z1) / 2 ? -1 : 1, out = !w.zone(a.x, a.z, 1); return out ? { title: 'Wait for sunrise', text: 'You are in the trees. Stay here until it is light.' } : { title: 'Home before light', text: 'Get back into the trees before the sun is up.', at: { x: clamp(a.x, T.x0 + 6, T.x1 - 6), z: (s < 0 ? T.z0 : T.z1) + s * 8, y: 1.6, label: 'The trees' }, urgent: 1 }; }
     if (n === 0) return { step: S(1), title: 'Look and walk', text: touch ? 'Drag on the right to look. Drag on the left to walk.' : 'Move the mouse to look. Hold W, A, S or D to walk.', coach: 1 };

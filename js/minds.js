@@ -5,14 +5,14 @@ import { clamp } from './util.js';
 import { dist, pick } from './agents.js';
 
 // What goes through a frightened head at night, and the one reply that sounds like its own next thought.
-const THOUGHTS = {
+export const THOUGHTS = {
   plead: [['Somebody is cold out there, and I am sitting by a stove.', 'It would only take a minute to warm them.'], ['What if it had been me on that step?', 'You would have wanted one kind person.'], ['They have stopped asking. Why have they stopped asking?', 'Perhaps they have sat down in the snow.'], ['I said no so quickly. I did not even look.', 'You could look now. Just a crack.']],
   authority: [['There is a proper way to do things, even here.', 'And it begins with answering the door.'], ['I have never once been late with a form.', 'This one is due tonight.'], ['If it was important they would have sent someone.', 'They have. I am on your step.'], ['I do not want to be the one who got it wrong.', 'Then do as it says. That is what it is for.']],
   lure: [['That light was not there a moment ago.', 'It is moving. You will miss it.'], ['If I knew what it was I could stop wondering.', 'You could know in four steps.'], ['Nobody else has noticed. Only me.', 'It was only ever meant for you.'], ['There has to be an explanation for it.', 'It is lying on the grass, face up.']],
   whisper: [['The noise is in the wall. No. It is in the room.', 'So the room is not the safe side.'], ['I have not slept. Did I check the back?', 'You did not. You remember that you did not.'], ['I can hear breathing, and it is not mine.', 'Let some air in. Let it out.'], ['How many of us were there at supper?', 'One fewer. Open up and count again.']],
   mimic: [['That was how he used to say my name.', 'Nobody else ever said it like that.'], ['I left the lamp in the window for so long.', 'And it worked. I saw it.'], ['I would know that step on the boards anywhere.', 'Then you know who is standing on them.'], ['It can not be. I know that it can not be.', 'You can be wrong about one thing. Be wrong about this.']],
 };
-const BLUNT = ['Open the door.', 'You are all going to be counted.', 'Do not be afraid of me.', 'There is nobody out here.', 'I can see you thinking.'];
+export const BLUNT = ['Open the door.', 'You are all going to be counted.', 'Do not be afraid of me.', 'There is nobody out here.', 'I can see you thinking.'];
 const SLIP = ['That was not my thought. Whose was that?', 'Get out. Get out of my head.', 'No. I do not think in that voice.'];
 const YIELD = ['Yes. I was just about to say so.', 'It is very quiet in here now. It is nice.', 'I think I have been silly about the door.'];
 const mix = a => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(v => v[1]);
@@ -43,6 +43,6 @@ export class Minds {
 
 // Somebody steady may take hold of a neighbour who has been sent to the door. Once each per night.
 export function pulledBack(g, p, c) {
-  if (!c?.player) return false; const q = g.people().filter(q => q !== p && q.b === p.b && !q.hidden && !q.turned && !q.stood && q.p.brave >= .6 && q.sway < .4 && ['shelter', 'idle'].includes(q.state)).sort((a, b) => b.p.brave - a.p.brave)[0]; if (!q || Math.random() > .55 + q.susp * .4) return false;
+  if (!c?.player || g.easy) return false; const q = g.people().filter(q => q !== p && q.b === p.b && !q.hidden && !q.turned && !q.stood && q.p.brave >= .6 && q.sway < .4 && ['shelter', 'idle'].includes(q.state)).sort((a, b) => b.p.brave - a.p.brave)[0]; if (!q || Math.random() > .55 + q.susp * .4) return false;
   q.stood = true; q.susp = clamp(q.susp + .2); q.look = p; q.say(pick([`Sit down, ${p.name.split(' ')[0]}. Sit down.`, 'Hands off that latch.', 'No. Whatever it told you, no.'])); p.set('shelter'); if (!p.turned) p.sway = .5; g.ui?.toast(`${q.known ? q.name.split(' ')[0] : 'Someone steady'} pulled ${p.known ? p.name.split(' ')[0] : 'them'} back. Work on both, or try again.`, 'bad'); return true;
 }
