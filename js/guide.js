@@ -7,9 +7,9 @@ import { MISSIONS } from './script.js';
 import { CREWS } from './crowd.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), $ = id => document.getElementById(id), first = p => p.name.replace('The ', '').split(' ')[0];
-const STITCHES = 44, GAP = .8, ORDER = ['lamp', 'vote', 'night1', 'jonah', 'ring', 'tunnel', 'places', 'notes', 'crew', 'names', 'unfold', 'miscount', 'protect'];
+const STITCHES = 44, GAP = .8, ORDER = ['lamp', 'story', 'vote', 'night1', 'jonah', 'ring', 'tunnel', 'places', 'notes', 'crew', 'names', 'unfold', 'miscount', 'protect'];
 const BOX = { icebox: 'Icebox', shelf: 'Shelf', pack: 'Pack', crate: 'Crate' };
-export const TRACKABLE = ['vote', 'crew', 'names', 'miscount', 'lamp', 'jonah', 'ring', 'tunnel', 'places', 'notes', 'unfold', 'protect'];
+export const TRACKABLE = ['story', 'vote', 'crew', 'names', 'miscount', 'lamp', 'jonah', 'ring', 'tunnel', 'places', 'notes', 'unfold', 'protect'];
 
 export class Guide {
   constructor(game) {
@@ -48,17 +48,20 @@ export class Guide {
   planResident() {
     const g = this.g, w = g.world, p = g.player, b = p.b, c = g.ctl, inv = c.inv, touch = g.input.touch, n = this.tut.resident, S = k => `First day, step ${k} of 5`;
     if (p.hidden) return { title: 'Hidden', text: `${touch ? 'Hold the red button' : 'Hold E'} to hold your breath when one comes close.`, hint: 'use' };
+    if (g.story.final) return g.story.goal();
     if (p.z > 300) { const crate = w.containers.find(k => k.loot === 'tunnel' && !k.done); if (inv.pin) return { title: 'Lay the map flat', text: 'Set the brass pin in the origin stone.', at: { ...w.origin, y: 1.3, label: 'Origin stone' } }; if (crate) return { title: 'Under the town', text: 'Something else is down here. Search the crate, then get out.', at: { x: crate.x, z: crate.z, y: 1, label: 'Crate' } }; return { title: 'Under the town', text: 'Climb back to the surface.', at: this.out() }; }
-    if (g.isNight) return this.planNight(b, inv);
+    if (g.isNight && this.track === 'story' && g.story.step?.final && g.hour < 24) return { ...g.story.goal(), urgent: 1 };
+    if (g.isNight && g.story.peace) return { title: 'A quiet night', text: 'Nobody is coming. Walk where you like.' }; if (g.isNight) return this.planNight(b, inv);
     { const s = g.village.goal(); if (s) return s; }
+    if (this.track === 'story' && g.story.step?.final && g.hour >= 16.5) return { ...g.story.goal(), urgent: 1 };
     if (g.hour > 17 && g.hour < 19.4 && !g.flags.miscount && this.track === 'miscount' && g.village.ready()) return { title: 'The great miscount', ...this.m_miscount(), hint: 'use', urgent: 1 };
     if (c.water < 18 || c.food < 18) { const k = c.water < c.food ? 'water' : 'food', word = k === 'water' ? 'Drink' : 'Eat'; if (inv[k]) return { title: `${word} something`, text: `Open your bag and tap ${k}.`, hint: 'bag', urgent: 1 }; const at = this.box(k, q => q.items[k] && q.b && !q.b.ruin); if (at) return { title: k === 'water' ? 'Find water' : 'Find food', text: `There is some in ${at.b.name}.`, at, urgent: 1 }; }
     if (g.hour >= 17.6 || g.hour < 5.75) { if (b && b.ward.lit) { const d = b.doors.find(d => d.open); return d ? { title: 'Shut the door', text: 'Every outside door must be closed before dark.', at: { x: d.x, z: d.z, y: 2, label: 'Shut this' }, urgent: 1 } : { title: 'Ready for night', text: 'Lamp lit, door shut. Draw the curtains and stay in.' }; } const at = this.shelter(); return { title: 'Get indoors before dark', text: at ? `${at.label} has a working lamp. Go in and shut the door.` : 'No lamp is burning. Find oil and light one.', at: at || undefined, urgent: 1 }; }
     if (n === 0) return { step: S(1), title: 'Look and walk', text: touch ? 'Drag on the right to look. Drag on the left to walk.' : 'Move the mouse to look. Hold W, A, S or D to walk.', coach: 1 };
     if (n === 1) { const o = this.near('chat', g.people().filter(o => o !== p && !o.hidden && o.id !== 'jonah')); if (o) return { step: S(2), title: `Talk to ${first(o)}`, text: `Follow the red thread. ${touch ? 'Tap the red button' : 'Press E'} when you are close.`, at: this.person(o), hint: 'use' }; }
     if (n === 2) { const at = this.box('any', k => k.b && !k.b.ruin && Object.keys(k.items).length); if (at) return { step: S(3), title: 'Search a cupboard', text: `Go into ${at.b.name}. Open the door, then search what glints.`, at, hint: 'use' }; }
-    const id = this.track && !g.has(this.track) ? this.track : ORDER.find(k => !g.has(k) && !(k === 'night1' && g.hour < 16) && !(k === 'vote' && g.village.t.voted)); const m = MISSIONS.resident.find(m => m[0] === id); if (!m) return { title: 'Still here', text: 'Live another day.' };
-    const r = this['m_' + id]?.(inv) || { text: m[2] }; if (id === 'lamp' && n === 3) r.step = S(4); if (id === 'lamp' && n === 4) r.step = S(5); return { title: m[1] + (m[4] ? ` (${g.missions[id]?.n || 0} of ${m[4]})` : ''), ...r };
+    const id = this.track && !g.has(this.track) ? this.track : ORDER.find(k => !g.has(k) && !(k === 'night1' && g.hour < 16) && !(k === 'vote' && g.village.t.voted) && !(k === 'story' && !g.story.step)); const m = MISSIONS.resident.find(m => m[0] === id); if (!m) return { title: 'Still here', text: 'Live another day.' };
+    const r = this['m_' + id]?.(inv) || { text: m[2] }; if (id === 'lamp' && n === 3) r.step = S(4); if (id === 'lamp' && n === 4) r.step = S(5); if (id === 'story' && r.title) return { ...r, step: `Chapter ${g.story.f.ch + 1}` }; return { title: m[1] + (m[4] ? ` (${g.missions[id]?.n || 0} of ${m[4]})` : ''), ...r };
   }
   planNight(b, inv) {
     const g = this.g, w = g.world, p = g.player, U = { urgent: 1 }; if (!b) { const at = this.shelter(), tree = this.near('log', w.hides.filter(h => !h.b && h.ok)); return at ? { title: 'Get indoors', text: `${at.label} is lit. Run for the door and shut it behind you.`, at, ...U } : { title: 'Hide', text: 'No house is safe. Get out of sight.', at: tree && { x: tree.x, z: tree.z, y: 1, label: 'Hide here' }, ...U }; }
@@ -73,6 +76,7 @@ export class Guide {
     const w = this.g.world, home = this.near('dark', w.buildings.filter(b => !b.ruin && !b.ward.lit && !b.windows.some(v => v.broken))), has = home?.ward.has; if (!inv.lamp && !has) { const at = this.box('lamp', k => k.items.lamp); if (at) return { text: `Find a tether lamp. There is one in ${at.b.name}.`, at }; const hung = this.near('hung', w.buildings.filter(b => b.ward.has && !b.ward.lit)); if (!hung) return { text: 'Find a tether lamp in a store or a shed.' }; }
     if (!inv.oil) { const at = this.box('oil', k => k.items.oil && k.b); return { text: at ? `Find lamp oil. There is some in ${at.b.name}.` : 'Find a can of lamp oil.', at: at || undefined }; } const b = this.near('hook', w.buildings.filter(b => !b.ruin && !b.ward.lit && (inv.lamp || b.ward.has))); if (!b) return null; return { text: `Hang the lamp on the hook in ${b.name} and fill it.`, at: { x: b.ward.x, z: b.ward.z, y: 2.1, label: 'Lamp hook', kind: 'safe' } };
   }
+  m_story() { return this.g.story.goal(); }
   m_vote() { const b = this.g.world.board; return this.g.village.t.voted ? { text: 'The town has already voted today. Come back tomorrow.' } : { text: 'Two ideas are on the board on the green. Your vote changes tonight.', at: { x: b.x, z: b.z - .9, y: 1.9, label: 'Town ledger' } }; }
   m_crew(inv) { const g = this.g, st = g.village.t.stand, L = Object.keys(CREWS).filter(k => g.byId[CREWS[k].lead].alive).sort((a, b) => (inv[CREWS[b].want] ? 50 : 0) + st[b] - (inv[CREWS[a].want] ? 50 : 0) - st[a]), k = L[0]; if (!k) return { text: 'The crews have lost their leaders. Help anyone who works for them.' }; const c = CREWS[k], item = { oil: 'lamp oil', food: 'food', plank: 'boards', battery: 'a battery' }[c.want]; if (!inv[c.want]) { const at = this.box('crew' + k, q => q.items[c.want] && q.b); return { text: `The ${c.name} need ${item}. ${at ? `There is some in ${at.b.name}.` : 'Search for some.'}`, at: at || undefined }; } const p = this.near('hand' + k, g.people().filter(p => p.def.crew === k && !p.player && !p.hidden)); return { text: `Give ${item} to one of the ${c.name}. Standing: ${Math.round(st[k])} of 40.`, at: p ? this.person(p) : undefined }; }
   m_names() { const g = this.g, p = this.near('name', g.people().filter(p => !p.player && !p.hidden && !g.village.t.names[p.id] && p.id !== 'jonah')); return { text: 'Talk to someone whose name is not in your book yet.', at: p ? this.person(p) : undefined }; }

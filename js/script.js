@@ -63,6 +63,7 @@ export const PIN_PLACES = { ring: 'under the centre stone in the ring of stakes,
 
 export const MISSIONS = {
   resident: [
+    ['story', 'The surveyor’s story', 'Seven chapters. Find out what happened to E. Ambry, and finish what she started.', 300, 7],
     ['vote', 'A voice at the meeting', 'Cast your vote at the notice board on the green.', 80],
     ['crew', 'Pull your weight', 'Bring one crew what it needs until it counts you as its own.', 200],
     ['slip', 'Errors of the sheet', 'Live through three slips, when the land stops making sense.', 250, 3],
@@ -90,6 +91,6 @@ export const MISSIONS = {
   ],
 };
 export const ACHIEVEMENTS = {
-  dawn: ['First light', 'Survive a night as a resident.'], lamps: ['Lamplighter', 'Have seventeen buildings lit at once.'], brother: ['Brought home', 'Return Jonah to his sister.'], flat: ['The sheet lies flat', 'Escape Ambry Fold.'], manners: ['Such good manners', 'Be let in three times in one night.'], full: ['A full sheet', 'Complete a hunt before sunrise.'], voice: ['Do you not know my voice?', 'Open a door with a borrowed voice.'], loop: ['East is west', 'Walk out of town and arrive on the other side.'], count: ['The wrong number', 'Break the count and leave by daylight.'], edge: ['The whole sheet', 'Visit all six far places.'], both: ['Both sides of the door', 'Play as a resident and as a Caller.'],
+  dawn: ['First light', 'Survive a night as a resident.'], lamps: ['Lamplighter', 'Have seventeen buildings lit at once.'], brother: ['Brought home', 'Return Jonah to his sister.'], flat: ['The sheet lies flat', 'Escape Ambry Fold.'], manners: ['Such good manners', 'Be let in three times in one night.'], full: ['A full sheet', 'Complete a hunt before sunrise.'], voice: ['Do you not know my voice?', 'Open a door with a borrowed voice.'], loop: ['East is west', 'Walk out of town and arrive on the other side.'], rub: ['Rubbed out', 'Finish the last count by pulling the thread.'], ink: ['In ink', 'Finish the last count by giving him a name.'], count: ['The wrong number', 'Break the count and leave by daylight.'], edge: ['The whole sheet', 'Visit all six far places.'], both: ['Both sides of the door', 'Play as a resident and as a Caller.'],
 };
 export const LORE_LOAD = ['A finished boundary is the only kind they respect.', 'They only need one of you to come to the door.', 'The poles carry no wires. They hum on the hour.', 'If you hear someone you love outside, count who is inside.'];
