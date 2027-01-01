@@ -31,6 +31,10 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 
 **The story.** Seven chapters follow E. Ambry, the surveyor who folded the land. Each has people to hear out and a puzzle played by touch: folding, trimming wicks, tuning, a census, an echo and a boundary line. It ends in the last count, a night fight in the main street that finishes the Callers for good, with two endings. The puzzles can be replayed at the Long House. Playing as a Caller uncovers five memories of its own.
 
+**Nights get longer teeth.** The first two nights bring the usual six to eight Callers. After that one more comes each night, up to twelve, thirteen or fourteen by difficulty, and three new ones arrive: the Lodger (night 3), the Snuffer (night 4) and the Latecomer (night 5). Each has one habit and one answer to it.
+
+**Inside their heads.** As a Caller, learn someone, persuade them a little, then follow three of their own thoughts. After that they are yours, and will open the door or a window from inside, put out the lamp, or talk the others round. Steady neighbours may pull them back.
+
 **Nightfall** reshuffles every night: who shelters where, who wanders, who is careless, which hiding places jam, which street lamps work, and which Callers come from where.
 
 **Finding your way.** A red thread on the ground and a marker on screen lead to the next step. Pick another mission in the bag with *Show me the way*, or turn the guide down or off in Settings.
@@ -59,6 +63,7 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 | `js/nav.js` | Grid pathfinding with doors |
 | `js/crowd.js` | The 84 shared-body residents and the four crews |
 | `js/village.js` | Common store, votes, hope, crew favours and slips |
+| `js/minds.js` | Getting inside someone's head as a Caller, and the orders that follow |
 | `js/story.js` | The seven chapters, the last count and its endings, Caller memories |
 | `js/puzzles.js` | The six touch puzzles and the rules that keep them solvable |
 | `js/places.js` | The six outlying places, their buildings and landmarks |
