@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222}canvas{width:100vw;height:100vh}</style><canvas id=c></canvas><script type=module>
+import {World} from '../js/world.js'; import {Renderer} from '../js/render.js';
+const q=new URLSearchParams(location.search),n=(k,d)=>+(q.get(k)??d); const t0=performance.now();
+const R=new Renderer(document.getElementById('c'),q.get('ql')||'medium'); const w=new World(R.q); await w.create(()=>{}); R.attachWorld(w); const t1=performance.now();
+const views=q.get('v').split(';').map(v=>v.split(',').map(Number)); window.shots=[];window.W=w;
+window.view=(i)=>{const [x,y,z,tx,ty,tz,h]=views[i];if(h>19||h<5)w.buildings.forEach(b=>b.lit=!b.ruin);const c=R.camera;c.position.set(x,y,z);c.lookAt(tx,ty,tz);c.fov=70;c.updateProjectionMatrix();w.follow(x,z,R.q.view);const ind=w.inside(x,z);let nt=0;for(let k=0;k<50;k++)nt=R.light(h,{x,z},ind,z>300,.1);w.update(.1,nt);const src=[...w.streetlights.map((s,i)=>({key:'s'+i,x:s.x,y:s.y-.2,z:s.z,i:(s.level||0)*26,c:0xffb060,r:17})),...w.lamps.map((l,i)=>({key:'l'+i,x:l.x,y:l.y-.15,z:l.z,i:(l.level||0)*9,c:l.c,r:9,pri:l.b===ind?60:0}))];for(let k=0;k<9;k++)R.lamps(src,x,z,.1);R.sf=-1;R.render(1);return {calls:R.r.info.render.calls,tri:R.r.info.render.triangles}};
+window.done={load:t1-t0,...view(0)};document.title='done';
+</script>

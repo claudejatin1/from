@@ -1,0 +1,60 @@
+# Ambry Fold
+
+An original 3D survival horror game for phones and desktop browsers, built with Three.js, HTML, CSS and plain JavaScript modules. There is no build step.
+
+Every road out of Ambry Fold leads back into it. After dark the Callers come: polite, smiling, with skin creased like an old map. They cannot pass a lit tether lamp and a shut door, so they talk until somebody opens it. Play either side of that door.
+
+The town, people, creatures, lamps, symbols, story and sound are original to this project.
+
+## Run it
+
+Serve the folder with any static server and open it:
+
+    npx http-server . -p 8080
+
+Opening `index.html` straight from disk does not work, because browsers block modules on `file://`.
+
+## Two ways to play
+
+- **Resident.** Search nine buildings, hang and fuel lamps, board doors, win people's trust, hide, and keep them from opening up. Escape by finding three brass pins and setting them in the stone under the town.
+- **Caller.** Listen for hearts through walls, learn what each person wants to hear, talk your way in, send others to the back door, and be in the trees by sunrise.
+
+Switch sides at any time from the pause menu. It is the same town and the same night.
+
+**Nightfall** reshuffles every night: who shelters where, who wanders, who is careless, which hiding places jam, which street lamps work, and which Callers come from where.
+
+## Controls
+
+| | Desktop | Touch |
+|---|---|---|
+| Move / look | WASD / mouse | left side / right side |
+| Main / second action | E / Q | red button / the one beside it |
+| Run | Shift | Run (tap on, tap off) |
+| Torch, or Listen | F | Torch / Listen |
+| Crouch, or Unsettle | C | Crouch / Bend |
+| Flare, or Call others | G | Flare / Call |
+| Bag / view / menu | Tab / V / Esc | Bag / Settings / Menu |
+
+## Code map
+
+| File | What it does |
+|---|---|
+| `js/main.js` | Start-up, quality choice, main loop, title scene |
+| `js/game.js` | Clock, Nightfall, lamps and doors, loot, missions, saving, camera |
+| `js/player.js` | Resident and Caller controls and actions |
+| `js/agents.js` | Movement and the AI of residents and Callers |
+| `js/nav.js` | Grid pathfinding with doors |
+| `js/world.js` | Town, buildings, forest, tunnel, collision |
+| `js/builder.js`, `js/textures.js` | Merged geometry and procedural surfaces |
+| `js/human.js`, `js/anim.js`, `js/cast.js` | Body and face generator, procedural animation, character definitions |
+| `js/render.js` | Lighting, sky, fog, post-processing, graphics levels |
+| `js/audio.js` | Synthesised sound |
+| `js/script.js` | Dialogue, notes, missions, achievements |
+| `js/ui.js`, `js/input.js` | Menus and HUD, keyboard, mouse and touch |
+| `dev/` | Small headless scripts for screenshots and play tests |
+
+Three.js (MIT) is vendored in `js/vendor`.
+
+## Not built yet
+
+Online multiplayer. Everyone in town is run by `Agent` objects that either an AI or a player can drive, which is where network players would plug in.

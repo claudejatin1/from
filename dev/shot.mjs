@@ -1,0 +1,6 @@
+// node dev/shot.mjs <path> <out.png> [w] [h]
+import {createRequire} from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
+const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright'); const [,,url,out,w=1400,h=800]=process.argv, root=path.resolve(import.meta.dirname,'..');
+const T={'.js':'text/javascript','.html':'text/html','.css':'text/css'}; const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':T[path.extname(f)]||'application/octet-stream'});r.end(d||'')})}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p=await b.newPage({viewport:{width:+w,height:+h}});
+p.on('console',m=>['error','warning'].includes(m.type())&&console.log(m.text().slice(0,1500))); p.on('pageerror',e=>console.log('ERR',e.stack)); await p.goto(`http://localhost:${srv.address().port}/${url}`); await p.waitForFunction("document.title=='done'",null,{timeout:90000}).catch(e=>console.log('timeout')); console.log(JSON.stringify(await p.evaluate('window.done'))); await p.screenshot({path:out}); await b.close(); srv.close();

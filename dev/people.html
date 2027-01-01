@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222}</style><script type=module>
+import * as T from '../js/vendor/three.module.min.js'; import {buildHuman,humanMaterial,makeBody} from '../js/human.js'; import {Animator} from '../js/anim.js'; import {RESIDENTS,CALLERS} from '../js/cast.js';
+const q=new URLSearchParams(location.search),ids=q.get('ids').split(','),face=q.get('face'),all={...RESIDENTS,...CALLERS};
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+const s=new T.Scene();s.background=new T.Color(0x2a2d31);const sp=face?.34:.95,w=sp*ids.length;const c=new T.PerspectiveCamera(20,innerWidth/innerHeight,.05,50);
+const k=new T.DirectionalLight(0xfff0dd,3);k.position.set(1.5,2.5,2.5);s.add(k,new T.HemisphereLight(0x9fb0c8,0x3a3028,1.3));const b=new T.DirectionalLight(0x88aaff,1.5);b.position.set(-2,1,-2);s.add(b);
+const t0=performance.now();let v=0;ids.forEach((id,i)=>{const B=buildHuman(all[id],+(q.get('q')||1),1024);v+=B.geometry.attributes.position.count;const m=makeBody(B,humanMaterial(B.canvas,{rim:.2}));m.root.position.x=(i-(ids.length-1)/2)*sp;if(face)m.root.position.y=-(B.headAt[1])*B.d.h/1.75;m.root.rotation.y=+(q.get('ry')||0);
+const mo=(q.get('m')||'0,0,0,0').split(',').map(Number);if(q.get('pose')!=null){const P=q.get('pose').split(',')[i]||'',A=new Animator(m,i*3);A.snapT=99;A.speed=+(q.get('v')||0);A.smile=mo[0];A.unmask=mo[1];A.fear=mo[2];if(P)A.play(P,999);for(let n=0;n<40;n++)A.update(.033);}else m.mesh.morphTargetInfluences=mo;s.add(m.root);});
+const d=w/c.aspect/2/Math.tan(.1745),D=Math.max(d,face?1.05:5.8);c.position.set(0,face?0:.95,D);c.lookAt(0,face?-.01:.95,0);r.render(s,c);window.done={ms:performance.now()-t0,v,tri:r.info.render.triangles};document.title='done';
+</script>
