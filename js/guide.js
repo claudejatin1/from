@@ -6,9 +6,9 @@ import { clamp } from './util.js';
 import { MISSIONS } from './script.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), $ = id => document.getElementById(id), first = p => p.name.replace('The ', '').split(' ')[0];
-const STITCHES = 44, GAP = .8, ORDER = ['lamp', 'night1', 'jonah', 'ring', 'tunnel', 'notes', 'unfold', 'protect'];
+const STITCHES = 44, GAP = .8, ORDER = ['lamp', 'night1', 'jonah', 'ring', 'tunnel', 'places', 'notes', 'unfold', 'protect'];
 const BOX = { icebox: 'Icebox', shelf: 'Shelf', pack: 'Pack', crate: 'Crate' };
-export const TRACKABLE = ['lamp', 'jonah', 'ring', 'tunnel', 'notes', 'unfold', 'protect'];
+export const TRACKABLE = ['lamp', 'jonah', 'ring', 'tunnel', 'places', 'notes', 'unfold', 'protect'];
 
 export class Guide {
   constructor(game) {
@@ -75,16 +75,17 @@ export class Guide {
   m_ring() { return { text: 'Walk to the ring of stakes in the western trees and lift the middle stone.', at: { ...this.g.world.ring, y: 1.2, label: 'Ring of stakes' } }; }
   m_tunnel(inv) { const g = this.g; if (!inv.rope && !g.flags.rope) { const at = this.box('rope', k => k.items.rope); if (at) return { text: `You need rope for the well. There is some in ${at.b.name}.`, at }; } return { text: 'Climb down into the dark.', at: this.below() }; }
   m_notes() { const at = this.box('note', k => k.note != null); return at ? { text: at.b ? `A page is tucked away in ${at.b.name}.` : 'A page is hidden out here.', at } : { text: 'The last pages are under the town.', at: this.below() }; }
+  m_places() { const g = this.g, m = this.near('mark', g.world.landmarks.filter(o => !g.flags['at_' + o.id])); return m ? { text: `Go to ${m.name}. Leave early and carry oil: dusk comes quickly out there.`, at: { x: m.x, z: m.z, y: m.y, label: m.label } } : null; }
   m_unfold(inv) {
     const g = this.g, w = g.world; if (inv.pin) return { text: 'Take the brass pin to the stone beneath the town.', at: this.below() }; const left = g.pins.filter(k => !g.flags['pin_' + k]), spots = [];
-    const boxes = w.containers.filter(k => k.items.pin && !k.done); for (const k of boxes) spots.push(k.z > 300 ? this.below() : { x: k.x, z: k.z, y: 1.2, label: 'Brass pin' }); if (left.includes('ring')) spots.push({ ...w.ring, y: 1.2, label: 'Brass pin' }); if (left.includes('hollow')) spots.push({ x: w.hollow.x, z: w.hollow.z, y: 1.8, label: 'Brass pin' });
+    const boxes = w.containers.filter(k => k.items.pin && !k.done); for (const k of boxes) spots.push(k.z > 300 ? this.below() : { x: k.x, z: k.z, y: 1.2, label: 'Brass pin' }); for (const m of w.landmarks) if (left.includes(m.id)) spots.push({ x: m.x, z: m.z, y: m.y, label: 'Brass pin' }); if (left.includes('ring')) spots.push({ ...w.ring, y: 1.2, label: 'Brass pin' }); if (left.includes('hollow')) spots.push({ x: w.hollow.x, z: w.hollow.z, y: 1.8, label: 'Brass pin' });
     const at = spots.sort((a, b) => dist(a, g.player) - dist(b, g.player))[0]; return { text: 'Find a brass pin. Three of them open the map.', at };
   }
   m_protect() { const w = this.g.world, h = this.near('bed', w.hides.filter(h => h.type === 'bed' && h.ok && h.b?.ward.lit && h.label.includes('bed'))); return { text: 'Share a lit house with two others tonight. Rest in a bed to skip to dusk.', at: h ? { x: h.x, z: h.z, y: 1.1, label: 'Rest here' } : this.shelter() || undefined }; }
 
   planCaller() {
     const g = this.g, w = g.world, a = g.player, h = g.hunt, touch = g.input.touch, n = this.tut.caller, S = k => n < 5 ? `First night, step ${k} of 5` : ''; if (!h) return null; const count = `The sheet: ${h.taken} of ${h.quota}`, L = touch ? 'Tap Listen' : 'Press F', E = touch ? 'the red button' : 'E';
-    if (h.taken >= h.quota || (g.hour > 4.9 && g.hour < 6)) { const s = a.z < 0 ? -1 : 1, out = Math.abs(a.z) > 29 || Math.abs(a.x) > 70; return out ? { title: 'Wait for sunrise', text: 'You are in the trees. Stay here until it is light.' } : { title: 'Home before light', text: 'Get back into the trees before the sun is up.', at: { x: clamp(a.x, -60, 60), z: s * 36, y: 1.6, label: 'The trees' }, urgent: 1 }; }
+    if (h.taken >= h.quota || (g.hour > 4.9 && g.hour < 6)) { const T = g.turfOf(a), s = a.z < (T.z0 + T.z1) / 2 ? -1 : 1, out = !w.zone(a.x, a.z, 1); return out ? { title: 'Wait for sunrise', text: 'You are in the trees. Stay here until it is light.' } : { title: 'Home before light', text: 'Get back into the trees before the sun is up.', at: { x: clamp(a.x, T.x0 + 6, T.x1 - 6), z: (s < 0 ? T.z0 : T.z1) + s * 8, y: 1.6, label: 'The trees' }, urgent: 1 }; }
     if (n === 0) return { step: S(1), title: 'Look and walk', text: touch ? 'Drag on the right to look. Drag on the left to walk.' : 'Move the mouse to look. Hold W, A, S or D to walk.', coach: 1 };
     const all = g.people().filter(p => !p.held && p.z < 300), me = a.b; if (me) { const p = this.near('in', all.filter(p => p.b === me && !p.hidden)); if (p) return { step: S(5), title: count, text: `You are inside. Get close and use ${E} to take ${p.known ? first(p) : 'them'}.`, at: this.person(p, p.known ? first(p) : 'Someone'), hint: 'use' }; const q = this.near('look', me.hides.filter(h => h.by)); if (q) return { title: count, text: 'Someone is hiding in here. Look inside things.', at: { x: q.x, z: q.z, y: 1.2, label: 'Breathing' }, hint: 'use' }; }
     const loose = this.near('out', all.filter(p => !p.b && !p.hidden && dist(p, a) < 32)); if (loose && n > 1) return { title: count, text: 'Someone is outdoors. Walk up slowly, then run.', at: this.person(loose, loose.known ? first(loose) : 'Outdoors'), hint: dist(loose, a) < 9 ? 'run' : '' };

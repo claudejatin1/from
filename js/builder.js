@@ -7,7 +7,7 @@ export class Builder {
   constructor(chunk = 56) { this.b = new Map(); this.chunk = chunk; this.solids = []; this.ox = 0; this.oz = 0; this.oy = 0; this.s = 1; }
   at(x, z, face = 1, y = 0) { this.ox = x; this.oz = z; this.s = face; this.oy = y; return this; } // face -1 turns the local frame by 180 degrees
   w(x, z) { return [this.ox + x * this.s, this.oz + z * this.s]; }
-  buf(mat) { const k = mat + '|' + Math.floor((this.ox + this.chunk / 2) / this.chunk) + '|' + (this.oz > 300 ? 't' : Math.floor((this.oz + 200) / 200)); let b = this.b.get(k); if (!b) this.b.set(k, b = { mat, p: [], n: [], u: [], c: [], i: [] }); return b; }
+  buf(mat) { const k = mat + '|' + Math.floor((this.ox + this.chunk / 2) / this.chunk) + '|' + (this.oz > 300 ? 't' : Math.floor((this.oz + 210) / 70)); let b = this.b.get(k); if (!b) this.b.set(k, b = { mat, p: [], n: [], u: [], c: [], i: [] }); return b; }
   quad(mat, P, N, U, col, shade = [1, 1, 1, 1]) {
     const b = this.buf(mat), o = b.p.length / 3, s = this.s; for (let k = 0; k < 4; k++) { b.p.push(this.ox + P[k][0] * s, this.oy + P[k][1], this.oz + P[k][2] * s); b.n.push(N[0] * s, N[1], N[2] * s); b.u.push(U[k][0], U[k][1]); b.c.push(col[0] * shade[k], col[1] * shade[k], col[2] * shade[k]); } b.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }

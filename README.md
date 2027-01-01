@@ -16,10 +16,12 @@ Opening `index.html` straight from disk does not work, because browsers block mo
 
 ## Two ways to play
 
-- **Resident.** Search nine buildings, hang and fuel lamps, board doors, win people's trust, hide, and keep them from opening up. Escape by finding three brass pins and setting them in the stone under the town.
+- **Resident.** Search twenty-three buildings, hang and fuel lamps, board doors, win people's trust, hide, and keep them from opening up. Escape by finding three brass pins and setting them in the stone under the town.
 - **Caller.** Listen for hearts through walls, learn what each person wants to hear, talk your way in, send others to the back door, and be in the trees by sunrise.
 
 Switch sides at any time from the pause menu. It is the same town and the same night.
+
+**The land** is a sheet 528 by 416 metres that joins its own edges. The town sits in the middle, with six outlying places: Kiln Row, Halt End, Survey Hill, Marl Farm, Eleven Stones and Stillwater. Each has houses, people and a landmark; visiting all six is a mission. The map in the Bag shows either the ground near you or the whole land.
 
 **Nightfall** reshuffles every night: who shelters where, who wanders, who is careless, which hiding places jam, which street lamps work, and which Callers come from where.
 
@@ -47,6 +49,7 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 | `js/agents.js` | Movement and the AI of residents and Callers |
 | `js/guide.js`, `js/brief.js` | What to do next: objectives, marker, red thread, first-day lessons, picture guide |
 | `js/nav.js` | Grid pathfinding with doors |
+| `js/places.js` | The six outlying places, their buildings and landmarks |
 | `js/world.js` | Town, buildings, forest, tunnel, collision |
 | `js/builder.js`, `js/textures.js` | Merged geometry and procedural surfaces |
 | `js/human.js`, `js/anim.js`, `js/cast.js` | Body and face generator, procedural animation, character definitions |
