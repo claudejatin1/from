@@ -8,6 +8,7 @@ import { buildHuman, humanMaterial, makeBody } from './human.js';
 import { MISSIONS, ACHIEVEMENTS, NOTES, PIN_PLACES, TALK, THANKS, REPLY } from './script.js';
 import { nextFrame } from './util.js';
 import { Guide } from './guide.js';
+import { Speech } from './speech.js';
 import { ResidentControl, CallerControl } from './player.js';
 
 export const DIFF = {
@@ -22,8 +23,8 @@ export const ITEMS = { food: ['Tinned food', 'Fills you up.'], water: ['Water', 
 const LOOT = { kitchen: { food: 5, water: 4, medicine: .5 }, food: { food: 6, water: 4 }, parlour: { battery: 2, medicine: 1, oil: 1.5, food: 1 }, bedroom: { medicine: 2, battery: 2, water: 1 }, store: { food: 3, water: 2, battery: 2, oil: 2, flare: 1 }, hardware: { plank: 5, oil: 3, battery: 1.5, flare: 1, crowbar: .8 }, lamps: { oil: 5, plank: 1 }, post: { flare: 2, oil: 2, battery: 2 }, medical: { medicine: 6, water: 1 }, camp: { food: 2, flare: 2 }, tunnel: { oil: 2, flare: 2 } };
 
 export class Game {
-  constructor(R, world, audio, input, profile) { Object.assign(this, { R, world, audio, input, profile, ui: null }); this.agents = []; this.residents = []; this.callers = []; this.view = R.camera.position; this.look = { yaw: 0, pitch: 0 }; this.running = false; this.time = 0; this.hour = 11.6; this.day = 1; this.lightFx = []; this.diff = DIFF.dread; this.flags = {}; this.town = { food: 6, oil: 2 }; this.nav = new Nav(world); this.cache = {}; this.shakeK = 0; }
-  static loadProfile() { const p = store.get(KEY) || {}; return { xp: 0, ach: {}, seen: {}, outfit: 'default', resident: 'wren', caller: 'tally', difficulty: 'dread', ...p, settings: { quality: '', scale: 1, shadows: true, sens: 1, vol: .9, view: 'first', invert: false, subs: true, ...(p.settings || {}) } }; }
+  constructor(R, world, audio, input, profile) { Object.assign(this, { R, world, audio, input, profile, ui: null }); this.speech = new Speech(profile.settings); this.agents = []; this.residents = []; this.callers = []; this.view = R.camera.position; this.look = { yaw: 0, pitch: 0 }; this.running = false; this.time = 0; this.hour = 11.6; this.day = 1; this.lightFx = []; this.diff = DIFF.dread; this.flags = {}; this.town = { food: 6, oil: 2 }; this.nav = new Nav(world); this.cache = {}; this.shakeK = 0; }
+  static loadProfile() { const p = store.get(KEY) || {}; return { xp: 0, ach: {}, seen: {}, outfit: 'default', resident: 'wren', caller: 'tally', difficulty: 'dread', ...p, settings: { quality: '', scale: 1, shadows: true, sens: 1, vol: .9, speech: 'words', speechVol: 1, view: 'first', invert: false, subs: true, ...(p.settings || {}) } }; }
   saveProfile() { store.set(KEY, this.profile); }
   get level() { return Math.floor(Math.sqrt(this.profile.xp / 150)) + 1; }
   get isNight() { return this.hour >= 19.5 || this.hour < 5.75; }
@@ -105,7 +106,11 @@ export class Game {
   // ---------- events ----------
   sound(name, pos, o = {}) { const v = this.view; const wall = pos && (pos.z > 300) === (v.z > 300) && Math.hypot(pos.x - v.x, pos.z - v.z) > 1 ? this.world.ray(v.x, v.z, pos.x, pos.z, 1.6) < .96 ? 1 : 0 : 0; this.audio.play(name, pos, { wall, ...o }); }
   step(a, v) { const d = Math.hypot(a.x - this.view.x, a.z - this.view.z); if (d > 20) return; this.audio.play('step', a, { surface: this.world.surface(a.x, a.z), k: (a.player ? .7 : a.kind === 'caller' ? 1.1 : .8) * (a.crouch > .5 ? .25 : v > 3 ? 1.5 : 1), wall: !a.player && this.world.ray(this.view.x, this.view.z, a.x, a.z, 1.6) < .95 }); }
-  speak(a, text, dur, o) { const d = dist(a, this.view); this.sound('talk', a, { pitch: a.def.voice || 1, dur, caller: a.kind === 'caller' }); if (d < (o.amb ? 8 : 17)) this.ui?.subtitle(a.kind === 'caller' && this.mode === 'resident' ? (a.b ? 'Caller' : 'Voice outside') : a.name.split(' ')[0], text, dur, a.kind); }
+  speak(a, text, dur, o) { // say a line aloud; the murmur stands in when the device cannot
+    const d = dist(a, this.view), heard = d < (o.amb ? 8 : 17), caller = a.kind === 'caller', murmur = () => this.sound(o.whisper ? 'whisper' : 'talk', a, { pitch: a.def.voice || 1, dur, caller }); let spoken = false;
+    if (heard) { const wall = d > 1 && this.world.ray(this.view.x, this.view.z, a.x, a.z, 1.6) < .96; spoken = this.speech.say(a, text, { ...o, rank: o.quiet ? 3 : o.amb ? 1 : 2, vol: Math.pow(1 - d / 20, 1.1) * (wall ? .75 : 1), onstart: s => { a.anim.talk = s; if (caller) this.sound('whisper', a, { dur: Math.min(s, 4), k: o.whisper ? .7 : .22 }); }, onend: () => { a.anim.talk = Math.min(a.anim.talk || 0, .15); }, onfail: murmur }); }
+    if (!spoken) murmur(); if (heard) this.ui?.subtitle(caller && this.mode === 'resident' ? (a.b ? 'Caller' : 'Voice outside') : a.name.split(' ')[0], text, spoken ? Math.max(dur, this.speech.seconds(text, caller ? .8 : 1)) : dur, a.kind);
+  }
   setDoor(d, open, by) { if (d.open === open) return; d.open = open; this.sound('door', d, { open }); if (!open && this.sealable(d.b) && this.isNight && by?.player) this.ui?.toast('The lamp steadies. The house is sealed.', 'ward'); }
   unboard(o) { this.world.clearBoards(o); this.world.syncWindows(); this.sound('hammer', o); }
   hearKnock(b, k) { for (const a of this.people()) if (a.b === b && !a.player) { a.fear = Math.min(.9, a.fear + k * (1.5 - a.p.brave)); } }

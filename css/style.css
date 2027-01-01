@@ -42,7 +42,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 body:has(#card.on:not(.small)) #toasts { opacity: 0; }
 /* a headline never covers a menu or a conversation */
-body:has(#screen.on) #card, body:has(#talk:not([hidden])) #card { opacity: 0; transition: none; } body:has(#talk:not([hidden])) #toasts, body:has(#card.on:not(.small)) #coach { opacity: 0; }
+body:has(#screen.on) #card, body:has(#screen.on) #subs, body:has(#talk:not([hidden])) #card { opacity: 0; transition: none; } body:has(#talk:not([hidden])) #toasts, body:has(#card.on:not(.small)) #coach { opacity: 0; }
 #card.small { place-content: start center; padding-top: calc(84px + var(--st)); } #card.small h2 { font-size: clamp(24px, 4.4vw, 38px); } #card.small p { font-size: 16px; margin-top: 2px; }
 .touch #card:not(.small) { place-content: start center; padding-top: 21vh; } .touch #card:not(.small) h2 { font-size: clamp(36px, 7vw, 58px); } .touch #card p { font-size: 17px; }
 

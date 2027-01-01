@@ -52,6 +52,7 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 | `js/human.js`, `js/anim.js`, `js/cast.js` | Body and face generator, procedural animation, character definitions |
 | `js/render.js` | Lighting, sky, fog, post-processing, graphics levels |
 | `js/audio.js` | Synthesised sound |
+| `js/speech.js` | Spoken lines through the device's own voices, with the murmur as a fallback |
 | `js/script.js` | Dialogue, notes, missions, achievements |
 | `js/ui.js`, `js/input.js` | Menus and HUD, keyboard, mouse and touch |
 | `dev/` | Small headless scripts for screenshots and play tests |

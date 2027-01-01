@@ -1,4 +1,4 @@
-// Every sound is synthesised: wind, steps, knocks, voices without words, laughter, heartbeats.
+// Every sound is synthesised: wind, steps, knocks, a wordless murmur for devices that cannot speak, laughter, heartbeats.
 import { clamp, lerp } from './util.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 export class Audio {
