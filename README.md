@@ -23,6 +23,8 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 
 **Nightfall** reshuffles every night: who shelters where, who wanders, who is careless, which hiding places jam, which street lamps work, and which Callers come from where.
 
+**Finding your way.** A red thread on the ground and a marker on screen lead to the next step. Pick another mission in the bag with *Show me the way*, or turn the guide down or off in Settings.
+
 ## Controls
 
 | | Desktop | Touch |
@@ -43,6 +45,7 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 | `js/game.js` | Clock, Nightfall, lamps and doors, loot, missions, saving, camera |
 | `js/player.js` | Resident and Caller controls and actions |
 | `js/agents.js` | Movement and the AI of residents and Callers |
+| `js/guide.js`, `js/brief.js` | What to do next: objectives, marker, red thread, first-day lessons, picture guide |
 | `js/nav.js` | Grid pathfinding with doors |
 | `js/world.js` | Town, buildings, forest, tunnel, collision |
 | `js/builder.js`, `js/textures.js` | Merged geometry and procedural surfaces |

@@ -7,6 +7,7 @@ import { RESIDENTS, CALLERS, OUTFITS } from './cast.js';
 import { buildHuman, humanMaterial, makeBody } from './human.js';
 import { MISSIONS, ACHIEVEMENTS, NOTES, PIN_PLACES, TALK, THANKS, REPLY } from './script.js';
 import { nextFrame } from './util.js';
+import { Guide } from './guide.js';
 import { ResidentControl, CallerControl } from './player.js';
 
 export const DIFF = {
@@ -31,10 +32,15 @@ export class Game {
 
   // ---------- making the cast ----------
   async body(id, outfit) { const key = id + (outfit || ''); let c = this.cache[id]; const def = RESIDENTS[id] || CALLERS[id]; if (!c) { c = this.cache[id] = buildHuman(def, this.R.q.body, this.R.q.atlas); c.mat = humanMaterial(c.canvas, def.caller ? { rim: .14, glow: 0xa9b894 } : { rim: .07 }); } const b = makeBody(c, c.mat); if (outfit && OUTFITS[outfit]?.tint) { b.mesh.material = humanMaterial(c.canvas, { rim: .1, glow: def.caller ? 0xa9b894 : 0 }); b.mesh.material.color.setHex(OUTFITS[outfit].tint).multiplyScalar(OUTFITS[outfit].mul * 1.25); } this.R.scene.add(b.root); b.root.visible = false; return b; }
+  // The title screen needs only the playable people and the Callers. The rest of the town is made
+  // behind the menu, so a phone gets to the first screen sooner.
   async createCast(progress) {
-    const ids = ['odile', 'pell', 'ruth', 'sunil', 'vosse', 'cass', 'hal', 'jonah', 'wren', 'tobias', 'ines'], cs = ['tally', 'choir', 'pleat', 'crease', 'tally2', 'choir2']; let n = 0; const tot = ids.length + 4; for (const id of ids) { const a = new Resident(this, id, RESIDENTS[id], await this.body(id)); this.residents.push(a); this.agents.push(a); progress(++n / tot, 'Waking the residents'); await nextFrame(); } for (const id of cs) { const k = id.replace('2', ''), a = new Caller(this, id, CALLERS[k], await this.body(k)); this.callers.push(a); this.agents.push(a); progress(Math.min(1, ++n / tot), 'Something is waking in the trees'); await nextFrame(); }
-    this.byId = Object.fromEntries(this.agents.map(a => [a.id, a]));
+    const first = ['wren', 'tobias', 'ines'], cs = ['tally', 'choir', 'pleat', 'crease', 'tally2', 'choir2'], tot = first.length + cs.length; let n = 0; this.byId = {}; this.guide = new Guide(this);
+    for (const id of first) { await this.addResident(id); progress(++n / tot, 'Waking the residents'); await nextFrame(); }
+    for (const id of cs) { const k = id.replace('2', ''), a = new Caller(this, id, CALLERS[k], await this.body(k)); this.callers.push(a); this.agents.push(a); this.byId[id] = a; progress(++n / tot, 'Something is waking in the trees'); await nextFrame(); }
   }
+  async addResident(id) { const a = new Resident(this, id, RESIDENTS[id], await this.body(id)); this.residents.push(a); this.agents.push(a); this.byId[id] = a; }
+  async finishCast() { for (const id of Object.keys(RESIDENTS)) if (!this.byId[id]) { await this.addResident(id); await nextFrame(); } this.castReady = true; }
   dress(a) { const o = OUTFITS[this.profile.outfit]; const m = a.body.mesh; m.userData.base ??= m.material; if (!o?.tint) { m.material = m.userData.base; return; } const k = humanMaterial(this.cache[a.id.replace('2', '')].canvas, { rim: .12, glow: a.kind === 'caller' ? 0xa9b894 : 0 }); k.color.setHex(o.tint).multiplyScalar(o.mul * 1.3); m.material = k; }
 
   // ---------- starting, switching, saving ----------
@@ -47,6 +53,7 @@ export class Game {
   }
   fill(c, r = Math.random) { const t = LOOT[c.loot] || LOOT.kitchen, tot = Object.values(t).reduce((a, b) => a + b); const n = r() < .2 ? 0 : r() < .6 ? 1 : 2; for (let i = 0; i < n; i++) { let k = r() * tot; for (const id in t) if ((k -= t[id]) <= 0) { c.items[id] = (c.items[id] || 0) + 1; break; } } }
   take(mode, id, fresh) { // put the player into a body
+    this.guide.reset();
     const old = this.player; if (old) { old.player = false; old.vx = old.vz = 0; if (old.hidden) { const h = old.hidden; old.hidden = null; h.by = null; old.x = h.ox; old.z = h.oz; } if (old.kind === 'resident') { if (old.z > 300) { old.x = this.world.well.x + 2; old.z = this.world.well.z - 2; } old.set('idle'); old.home = this.nearestShelter(old); } else { old.set('patrol'); old.present = this.isNight; } }
     const a = this.player = this.byId[id]; a.player = true; a.alive = true; a.present = true; a.held = null; a.hidden = null; a.follow = null; a.anim.act = ''; a.busy = null; this.dress(a); this.R.fx.hurt = 0; this.torchOn = false;
     if (mode === 'resident') { this.ctl = new ResidentControl(this, a); if (fresh) { a.x = -54; a.z = 1; a.yaw = Math.PI / 2; } this.ctl.reset(fresh); } else { this.ctl = new CallerControl(this, a); if (fresh || old?.kind !== 'caller') { const s = rnd(0, 1) < .5 ? -1 : 1; a.x = rnd(-20, 20); a.z = s * 44; a.yaw = s > 0 ? Math.PI : 0; } this.ctl.reset(); } this.look.yaw = a.yaw; this.look.pitch = 0; this.firstPerson = mode === 'resident' && this.profile.settings.view === 'first'; this.camInit = true; this.ui?.modeChanged(); if (!this.profile.seen[mode]) { this.profile.seen[mode] = 1; if (this.profile.seen.resident && this.profile.seen.caller) this.achieve('both'); this.saveProfile(); }
@@ -67,7 +74,7 @@ export class Game {
   }
 
   // ---------- Nightfall: no two nights are laid out alike ----------
-  assignHomes() { const r = this.rand, w = this.world, base = ['long', 'post', 'diner', 'long', 'ruth', 'rao', 'bell', 'clinic', 'store', 'garage']; for (const a of this.residents) { a.home = null; if (!a.alive || !a.present || a.player) continue; const lit = w.buildings.filter(b => this.sealable(b)); const own = { ruth: 'ruth', sunil: 'rao', cass: 'bell', hal: 'garage', pell: 'store', odile: 'diner', vosse: 'post' }[a.id]; const k = r(); a.home = k < .3 && own ? w.buildings.find(b => b.id === own) : k < .9 && lit.length ? r.pick(lit) : w.buildings.find(b => b.id === r.pick(base)); } }
+  assignHomes() { const r = this.rand, w = this.world, base = ['long', 'post', 'diner', 'long', 'ruth', 'rao', 'bell', 'clinic', 'store', 'garage']; for (const a of this.residents) { a.home = null; if (!a.alive || !a.present || a.player) continue; const lit = w.buildings.filter(b => this.sealable(b)); const own = { ruth: 'ruth', sunil: 'rao', cass: 'bell', hal: 'garage', pell: 'store', odile: 'diner', vosse: 'post' }[a.id] || a.def.home; const k = r(); a.home = k < .3 && own ? w.buildings.find(b => b.id === own) : k < .9 && lit.length ? r.pick(lit) : w.buildings.find(b => b.id === r.pick(base)); } }
   nightfall() {
     const r = this.rand = rng(this.seed + this.day * 7919), w = this.world; this.assignHomes(); const alive = this.residents.filter(a => a.alive && a.present && !a.player && (a.id !== 'jonah' || this.flags.jonah)); for (const a of alive) { a.mood = ''; a.slip = a.didErrand = false; a.sway = 0; a.susp = 0; a.hideout = null; }
     const sh = r.shuffle(alive.filter(a => !a.follow)), moods = ['errand', 'careless', 'woods']; moods.forEach((m, i) => { if (sh[i] && r() < (m === 'woods' ? (this.mode === 'caller' ? 1 : .35) : .6)) { sh[i].mood = m; if (m === 'woods') { const log = r.pick(w.hides.filter(h => h.type === 'log')); sh[i].hideout = r() < .5 ? { x: log.ox, z: log.oz } : w.hollow; } } });
@@ -80,7 +87,7 @@ export class Game {
     this.R.fogMul = 1; this.stats.nights++; for (const c of this.callers) if (c.present && !c.player) c.set('retreat'); for (const v of this.world.windows) if (!v.boards && Math.random() < .7) v.curtain = false; this.world.syncWindows(); for (const c of this.world.containers) if (Math.random() < .28 && c.b && !c.b.ruin) { this.fill(c); c.done = false; }
     if (this.mode === 'resident') { const p = this.player; this.achieve('dawn'); this.done('night1'); const b = p.b; if (b && this.residents.filter(a => a !== p && a.alive && a.b === b).length >= 2) this.done('protect'); this.addXp(60, 'Night survived'); this.arrivals(); this.ui?.card(`Day ${this.day}`, 'The street is empty. Until dusk.'); this.saveRun(); } else this.endHunt();
   }
-  arrivals() { const gone = this.residents.filter(a => !RESIDENTS[a.id].playable && !a.alive && a.id !== 'jonah'), al = this.residents.filter(a => a.alive && a.present && !a.player).length; if (al >= 4 || !gone.length) return; for (const a of gone) { a.alive = true; a.present = true; a.anim.act = ''; a.held = null; const s = pick(this.world.buildings[0].spots); a.x = s.x; a.z = s.z; a.trust = .2; a.set('idle'); } this.ui?.toast('The names came back on the sheet. So did the people. None of them remember.'); }
+  arrivals() { const gone = this.residents.filter(a => !RESIDENTS[a.id].playable && !a.alive && a.id !== 'jonah'), al = this.residents.filter(a => a.alive && a.present && !a.player).length; if (al >= 7 || !gone.length) return; for (const a of gone) { a.alive = true; a.present = true; a.anim.act = ''; a.held = null; const s = pick(this.world.buildings[0].spots); a.x = s.x; a.z = s.z; a.trust = .2; a.set('idle'); } this.ui?.toast('The names came back on the sheet. So did the people. None of them remember.'); }
   endHunt() { const h = this.hunt, p = this.player, safe = Math.abs(p.z) > 29 || Math.abs(p.x) > 70; const won = h.taken >= h.quota && safe; if (won) { this.done('hunt'); this.achieve('full'); } this.addXp(h.taken * 40 + (won ? 120 : 0), 'The night’s count'); this.running = false; this.ui.summary({ won, safe, ...h }); }
   nextHunt() { this.hour = 19.46; for (const a of this.residents) { if (!RESIDENTS[a.id].playable && !a.alive) { a.alive = true; a.present = true; a.held = null; a.hidden = null; a.anim.act = ''; } if (a.alive && a.present && !a.player) { const b = a.home || this.world.buildings[7], s = pick(b.spots); a.x = s.x; a.z = s.z; a.fear = 0; a.hidden = null; a.set('idle'); } } if (this.flags.jonah !== 1) { const j = this.byId.jonah; j.x = this.world.camp.x; j.z = this.world.camp.z; } for (const h of this.world.hides) h.by = null; for (const b of this.world.buildings) { for (const d of b.doors) { d.open = false; d.hp = 100; } if (['post', 'long', 'diner'].includes(b.id)) { b.ward.lit = true; b.ward.oil = 100; } } const p = this.player; p.x = rnd(-20, 20); p.z = 46; p.held = null; p.anim.act = ''; this.running = true; }
 
