@@ -13,7 +13,7 @@ export const ZONES = [
   { id: 'water', name: 'Stillwater', x0: -148, x1: -84, z0: 90, z1: 138, road: 98 },
 ];
 export const zoneAt = (x, z, m = 0) => z > 300 ? null : ZONES.find(o => x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m) || null;
-export const LIT = ['post', 'long', 'diner', 'hall', 'inn', 'farm', 'lodge', 'survey', 'boat']; // houses whose lamps burn from the first day
+export const LIT = ['post', 'long', 'diner', 'hall', 'inn', 'farm', 'lodge', 'survey', 'boat', 'store', 'clinic', 'mill']; // houses whose lamps burn from the first day
 
 export function buildPlaces(w, { win, door, house, houseFit, hOpen }) {
   const B = w.B, R = w.R, wood = 0x6a5a48;
@@ -73,6 +73,9 @@ export function buildPlaces(w, { win, door, house, houseFit, hOpen }) {
   w.building('boat', 'Boathouse', -99, 114, -1, 11, 10, { rh: 3, porch: 4, ext: 'clapboard', extC: 0x8fa0a4, int: 'wood', intC: 0x8f7c60, trim: 0xd0ccb8, open: [door('front', 0, true), ...win('front', -3.4, 3.4), ...win('left', 1.5), ...win('right', 2), { side: 'back', c: -3.2, w: 1.1, type: 'door' }], parts: [['x', -1, -5.5, 5.5, [3]]], fit: (b, K) => {
     K.ward(1.1, 4.7); B.geo('wood', roundBox(3.4, .5, 1.1, .2), -2.6, .75, 1.4, { color: 0x4f6a70 }); for (const x of [-3.6, -1.6]) B.box('wood', x, .14, 1.4, .1, .4, 1.1, { color: wood }); B.solid(-2.6, 1.4, 3.4, 1.1, 0, 1.1); K.spot(-2.6, 2.6, Math.PI, 'work'); K.shelf(5.2, 1.4, -Math.PI / 2, 2.4, 1.9, 'hardware'); K.crates(-4.4, -.3); K.light(-2, 2); K.light(3, 1.5);
     K.cot(-4.5, -3.7, 0, 0x45525a); K.cot(-2, -3.7, 0, 0x6b5160); K.wardrobe(0, -4.5, 0); K.cabinet(5.1, -2.4, -Math.PI / 2, 1.4, .92, 0x7f8a72, 'kitchen'); K.stove(3.2, -4.5, 0); K.light(0, -2.8, 2.3, 0xff9f5a); } });
+  // vegetable beds behind some of the houses, where the Growers work
+  for (const id of ['ruth', 'rao', 'bell', 'long', 'post', 'holub', 'farrow', 'inn', 'school', 'lodge']) { const b = w.buildings.find(b => b.id === id), z = (b.face > 0 ? b.rect.z0 : b.rect.z1) - b.face * 3.2; for (const s of [-1, 1]) { B.at(b.x + s * 2.3, z); B.rbox('bark', 0, -.06, 0, 3.4, .26, 1.1, { r: .1, color: 0x5f4634 }); for (let i = 0; i < 6; i++) B.tube('wood', -1.3 + i * .52, .12, R.range(-.25, .25), .03, .012, R.range(.3, .7), { seg: 5, color: 0x7c8a4a, rz: R.range(-.3, .3) }); w.plots.push({ x: b.x + s * 2.3, z: z - b.face * .95, tx: b.x + s * 2.3, tz: z }); } } for (let i = 0; i < 8; i += 2) w.plots.push({ x: 107.05 + i * 2.1, z: 127 + i, tx: 106 + i * 2.1, tz: 127 + i });
+
   const px = -129, pz = 116, pr = 14; w.pond = { x: px, z: pz, r: pr }; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = pr + R.range(-.3, .7); B.at(px + Math.cos(a) * r, pz + Math.sin(a) * r); if (Math.abs(Math.cos(a)) < .97 || Math.cos(a) < 0) B.rbox('stone', 0, -.25, 0, R.range(.7, 1.7), R.range(.35, .7), R.range(.7, 1.5), { r: .2, ry: R() * 3, uv: .7, color: 0x6c6e68 }); } B.at(px, pz); for (const [a, e] of [[1.9, .8], [.8, 1.9], [1.45, 1.45]]) B.solid(0, 0, pr * a, pr * e, 0, .9);
   B.at(px + pr + 1.5, pz); for (let i = 0; i < 11; i++) B.box('wood', -i * .42, .12, 0, .38, .07, 1.5, { color: 0x7a6a52, rz: R.range(-.02, .02) }); for (const x of [0, -2, -4]) for (const s of [-1, 1]) B.tube('wood', x, -.2, s * .8, .07, .07, 1.1, { color: wood }); landmark('jetty', 'the jetty at Stillwater', px + pr + .9, pz, 1.1, 'Look into the water', 'Leaning over', 'The sky in the water has stars in it. The sky above you does not.'); post(-113 + 7, 103, 1);
 }

@@ -23,6 +23,12 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 
 **The land** is a sheet 528 by 416 metres that joins its own edges. The town sits in the middle, with six outlying places: Kiln Row, Halt End, Survey Hill, Marl Farm, Eleven Stones and Stillwater. Each has houses, people and a landmark; visiting all six is a mission. The map in the Bag shows either the ground near you or the whole land.
 
+**The village.** More than 110 residents are alive on day one. 31 have a body of their own; the other 84 share sixteen and are painted individually. Everyone belongs to one of four crews (Lampwrights, Growers, Menders, Pacers) that do visible work by day and fill a common store of food, oil and boards. Helping a crew earns its daily favour. At the notice board the town votes each day on one rule for the night.
+
+**Slips.** Once a day the land may stop making sense: a parcel from nobody, a neighbour drawn twice, a white fog that erases whatever is outdoors, a minute of night at noon, or every door opening at once.
+
+**Two ways out.** Set three brass pins under the town, or write down fifteen true names, win over two crews and ring the Kiln Row bell at dusk.
+
 **Nightfall** reshuffles every night: who shelters where, who wanders, who is careless, which hiding places jam, which street lamps work, and which Callers come from where.
 
 **Finding your way.** A red thread on the ground and a marker on screen lead to the next step. Pick another mission in the bag with *Show me the way*, or turn the guide down or off in Settings.
@@ -49,6 +55,8 @@ Switch sides at any time from the pause menu. It is the same town and the same n
 | `js/agents.js` | Movement and the AI of residents and Callers |
 | `js/guide.js`, `js/brief.js` | What to do next: objectives, marker, red thread, first-day lessons, picture guide |
 | `js/nav.js` | Grid pathfinding with doors |
+| `js/crowd.js` | The 84 shared-body residents and the four crews |
+| `js/village.js` | Common store, votes, hope, crew favours and slips |
 | `js/places.js` | The six outlying places, their buildings and landmarks |
 | `js/world.js` | Town, buildings, forest, tunnel, collision |
 | `js/builder.js`, `js/textures.js` | Merged geometry and procedural surfaces |

@@ -63,6 +63,11 @@ export const PIN_PLACES = { ring: 'under the centre stone in the ring of stakes,
 
 export const MISSIONS = {
   resident: [
+    ['vote', 'A voice at the meeting', 'Cast your vote at the notice board on the green.', 80],
+    ['crew', 'Pull your weight', 'Bring one crew what it needs until it counts you as its own.', 200],
+    ['slip', 'Errors of the sheet', 'Live through three slips, when the land stops making sense.', 250, 3],
+    ['names', 'A book of true names', 'Talk by daylight to fifteen different people and write their names down.', 200, 15],
+    ['miscount', 'The great miscount', 'With the names written and two crews behind you, ring the bell at Kiln Row at dusk. Then live until morning. This is another way out.', 800],
     ['lamp', 'Light a dark house', 'Find a tether lamp, hang it on an empty hook and fill it with oil.', 120],
     ['night1', 'See the morning', 'Stay alive until sunrise. Lamp lit, door shut.', 150],
     ['jonah', 'Three days gone', 'Find Jonah Bellamy in the south eastern forest and walk him indoors.', 220],
@@ -76,6 +81,8 @@ export const MISSIONS = {
   caller: [
     ['find', 'Count the windows', 'Listen near a building until you find people inside.', 100],
     ['talkin', 'Good manners', 'Talk someone into opening a door.', 200],
+    ['wear', 'Someone you know', 'Be let in while you wear the shape of someone you took.', 260],
+    ['head', 'Cut the thread', 'Take the leader of one of the four crews.', 240],
     ['flee', 'No need to run', 'Catch someone who is running outdoors.', 180],
     ['woods', 'Voices in the trees', 'Find the survivor hiding in the forest.', 180],
     ['mark', 'The marked name', 'Take the person named on tonight’s sheet.', 220],
@@ -83,6 +90,6 @@ export const MISSIONS = {
   ],
 };
 export const ACHIEVEMENTS = {
-  dawn: ['First light', 'Survive a night as a resident.'], lamps: ['Lamplighter', 'Have twelve buildings lit at once.'], brother: ['Brought home', 'Return Jonah to his sister.'], flat: ['The sheet lies flat', 'Escape Ambry Fold.'], manners: ['Such good manners', 'Be let in three times in one night.'], full: ['A full sheet', 'Complete a hunt before sunrise.'], voice: ['Do you not know my voice?', 'Open a door with a borrowed voice.'], loop: ['East is west', 'Walk out of town and arrive on the other side.'], edge: ['The whole sheet', 'Visit all six far places.'], both: ['Both sides of the door', 'Play as a resident and as a Caller.'],
+  dawn: ['First light', 'Survive a night as a resident.'], lamps: ['Lamplighter', 'Have seventeen buildings lit at once.'], brother: ['Brought home', 'Return Jonah to his sister.'], flat: ['The sheet lies flat', 'Escape Ambry Fold.'], manners: ['Such good manners', 'Be let in three times in one night.'], full: ['A full sheet', 'Complete a hunt before sunrise.'], voice: ['Do you not know my voice?', 'Open a door with a borrowed voice.'], loop: ['East is west', 'Walk out of town and arrive on the other side.'], count: ['The wrong number', 'Break the count and leave by daylight.'], edge: ['The whole sheet', 'Visit all six far places.'], both: ['Both sides of the door', 'Play as a resident and as a Caller.'],
 };
 export const LORE_LOAD = ['A finished boundary is the only kind they respect.', 'They only need one of you to come to the door.', 'The poles carry no wires. They hum on the hour.', 'If you hear someone you love outside, count who is inside.'];

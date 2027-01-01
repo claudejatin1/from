@@ -11,7 +11,7 @@ export const wrapX = x => x > PX / 2 ? x - PX : x < -PX / 2 ? x + PX : x, wrapZ 
 const SIGNS = {}; // name -> uv rect on the sign atlas
 
 export class World {
-  constructor(q) { this.q = q; this.scene = new THREE.Group(); this.B = new Builder(); this.buildings = []; this.doors = []; this.windows = []; this.containers = []; this.hides = []; this.lamps = []; this.streetlights = []; this.spots = []; this.marks = []; this.landmarks = []; this.trees = []; this.solids = this.B.solids; this.R = rng(1911); this.time = 0; }
+  constructor(q) { this.q = q; this.scene = new THREE.Group(); this.B = new Builder(); this.buildings = []; this.doors = []; this.windows = []; this.containers = []; this.hides = []; this.lamps = []; this.streetlights = []; this.spots = []; this.marks = []; this.landmarks = []; this.plots = []; this.trees = []; this.solids = this.B.solids; this.R = rng(1911); this.time = 0; }
 
   async create(progress) {
     const q = this.q, names = ['clapboard', 'brick', 'shingle', 'asphalt', 'floorwood', 'wood', 'plaster', 'wallpaper', 'tile', 'concrete', 'stone', 'metal', 'fabric', 'grass', 'forest', 'bark']; this.mats = {}; this.tex = {};

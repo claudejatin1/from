@@ -181,7 +181,7 @@ function handField(d, side) { // hangs along -y, palm faces the thigh, thumb for
 }
 
 // ---------- painting ----------
-function paintAtlas(d, S) {
+export function paintAtlas(d, S) {
   const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'), R = rng(d.seed || 5);
   c.fillStyle = '#fff'; c.fillRect(0, 0, S, S);
   const into = (cell, reg, fn) => { c.save(); c.beginPath(); c.rect(cell[0] * S, cell[1] * S, cell[2] * S, cell[3] * S); c.clip(); c.translate(cell[0] * S, cell[1] * S); if (reg) { const kx = cell[2] * S / reg.w, ky = cell[3] * S / reg.h; c.scale(kx, -ky); c.translate(-reg.x0, -reg.y1); } else c.scale(cell[2] * S, cell[3] * S); fn(); c.restore(); };
@@ -268,7 +268,7 @@ const DEF = { seed: 1, h: 1.75, shoulder: 1, hip: 1, gut: 0, bust: 0, limb: 1, a
 const FDEF = { jaw: 1, nose: 0, noseW: 1, cheek: 0, brow: 0, age: .1, long: 1, tired: .3 };
 export const MORPHS = ['smile', 'open', 'brow', 'blink'];
 
-export function buildHuman(def, q = 1, atlas = 1024) {
+export function buildHuman(def, q = 1, atlas = 1024, hq = q) { // q coarsens the body, hq the head
   const d = { ...DEF, ...def, face: { ...FDEF, ...def.face } }, J = joints(d);
   const V = { p: [], n: [], uv: [], c: [], si: [], sw: [], s: [], m: [[], [], [], []] }, I = [];
   const add = (p, n, uv, col, bones, surf, morph) => { V.p.push(...p); V.n.push(...n); V.uv.push(...uv); V.c.push(...col); const w = bones.concat([[0, 0], [0, 0], [0, 0], [0, 0]]).slice(0, 4), t = w.reduce((a, b) => a + b[1], 0) || 1; for (const b of w) { V.si.push(b[0]); V.sw.push(b[1] / t); } V.s.push(...surf); for (let i = 0; i < 4; i++) V.m[i].push(...(morph ? morph[i] : [0, 0, 0])); return V.p.length / 3 - 1; };
@@ -303,7 +303,7 @@ export function buildHuman(def, q = 1, atlas = 1024) {
     return [[s * (ck * .004 + cr * .007 * wide), ck * .0075 + cr * .006, ck * .004], [0, -jawDrop(y) * (z > -.03 ? 1 : .2), -jawDrop(y) * .25], [0, gs(ax, y, z, .016, .034, .085, .02) * .007 - gs(ax, y, z, .05, .034, .07, .018) * .002, 0], [0, 0, 0]]; };
   const headBones = y => { const t = smooth(-.05, -.15, y); return [[B.head, 1 - t], [B.neck, t]]; };
   const H = p => [p[0], p[1] + headAt[1], p[2] + headAt[2]];
-  const head = surfaceNets(hf, [-.1, nkLow, -.13], [.1, .145, .135], .0047 * q);
+  const head = surfaceNets(hf, [-.1, nkLow, -.13], [.1, .145, .135], .0047 * hq);
   emit(head, (p, n, s) => planar(s ? CELL.hb : CELL.hf, HEAD, p[0], p[1]), (p, a) => [a, a * lerp(.9, 1, a), a * lerp(.88, 1, a)], (p, n, uv, c) => add(H(p), n, uv, c, headBones(p[1]), [d.caller ? .6 : .55, 2, 0], headMorph(p)), null);
   const zAt = (x, y) => { let z = .15; for (let i = 0; i < 26; i++) { const s = hf(x, y, z); if (s < .0003) break; z -= s * .8; if (z < -.02) break; } return z; };
 
@@ -321,8 +321,8 @@ export function buildHuman(def, q = 1, atlas = 1024) {
   const faceZ = (x, y, m) => { if (m !== 1) return zAt(x, y); // find the skin that the dropped jaw carries to this height
     let lo = y, hi = y + gape; for (let i = 0; i < 9; i++) { const c = (lo + hi) / 2; c - jawDrop(c) < y ? lo = c : hi = c; } return zAt(x, lo) - jawDrop(lo) * .25 + (d.caller ? .0022 : .001); };
   const lip = sgn => (u, v, m) => { const U = u * 2 - 1, a = Math.abs(U), [x, y] = inner(U, sgn, m), t = (sgn > 0 ? .0075 * (1 - .28 * Math.exp(-U * U * 60)) : .0092) * lipT * Math.pow(1 - a ** 2.6, .7) + .0006, yy = y + sgn * t * (1 - v), z = faceZ(x, yy, m), bul = Math.sin(Math.PI * clamp(v * .8 + .06)) * .0042 * (1 - a ** 3) * lipT; return [x, yy, z + bul - (v > .85 ? .0012 : 0) + (v === 0 ? -.0006 : .0005)]; };
-  const sk = hex(d.skin), lipC = (d.caller ? [.6, .46, .46] : [sk[0] * .8, sk[1] * .58, sk[2] * .56]).map(v => v ** 2.2);
-  for (const s of [1, -1]) patch(22, 5, lip(s), () => cellUV(CELL.white, .5, .5), (u, v) => lipC.map(c => c * (v > .8 ? .45 : lerp(1, .85, v) * (v === 0 ? 1.15 : 1))), [.38, 0, 0]);
+  const sk = hex(d.skin), lipC = (d.caller ? [.6, .46, .46] : [.8, .58, .56]).map(v => v ** 2.2);
+  for (const s of [1, -1]) patch(22, 5, lip(s), () => cellUV(d.caller ? CELL.white : CELL.skin, .5, .5), (u, v) => lipC.map(c => c * (v > .8 ? .45 : lerp(1, .85, v) * (v === 0 ? 1.15 : 1))), [.38, 0, 0]);
   patch(22, 4, (u, v, m) => { const U = (u * 2 - 1) * .985, a = inner(U, 1, m), b = inner(U, -1, m), y = lerp(a[1], b[1], v); return [a[0], y, faceZ(a[0], y, m) + .0011]; }, (u, v) => cellUV(CELL.teeth, lerp(.04, .96, u), lerp(.06, d.caller ? .96 : .56, v)), (u) => { const k = d.caller ? 1 - Math.abs(u * 2 - 1) ** 4 * .5 : .7 - Math.abs(u * 2 - 1) * .4; return [k, k, k]; }, [.3, 0, 0]);
   // eyes
   const er = .0128, open = (d.face.eyeOpen ?? .72);
@@ -333,13 +333,13 @@ export function buildHuman(def, q = 1, atlas = 1024) {
     for (const up of [1, -1]) patch(16, 6, (u, v, m) => { const la = (u - .5) * 2.75, e = edge(la, up, m), ph = lerp(up * 1.5, e, Math.min(1, v * 1.2)), r = v > .99 ? er * .995 : er * (1.1 + .03 * Math.sin(v * 3)); return dir(la, ph, r); }, (u, v, p) => planar(CELL.hf, HEAD, p[0] , up > 0 ? .024 : -.004), (u, v) => { const k = v > .8 ? (up > 0 ? .16 : .55) : lerp(1, .8, v); return [k, k * .93, k * .92]; }, [.5, 2, 0]);
   }
   // hair, beard
-  const shell = (fn, lo, hi, h, still) => { const m = surfaceNets(fn, lo, hi, h * q); const base = V.p.length / 3; for (let v = 0; v < m.P.length; v += 3) { const p = [m.P[v], m.P[v + 1], m.P[v + 2]], an = Math.abs(Math.atan2(p[0], p[2] + .02)) / Math.PI, a = lerp(.45, 1, m.A[v / 3]); add(H(p), [m.N[v], m.N[v + 1], m.N[v + 2]], cellUV(CELL.hair, an, (.17 - p[1]) / .4), [a, a, a], p[1] < -.09 ? [[B.head, .6], [B.neck, .4]] : [[B.head, 1]], [.62, 3, 0], still ? null : headMorph(p)); } for (const i of m.I) I.push(base + i); };
+  const shell = (fn, lo, hi, h, still) => { const m = surfaceNets(fn, lo, hi, h * hq); const base = V.p.length / 3; for (let v = 0; v < m.P.length; v += 3) { const p = [m.P[v], m.P[v + 1], m.P[v + 2]], an = Math.abs(Math.atan2(p[0], p[2] + .02)) / Math.PI, a = lerp(.45, 1, m.A[v / 3]); add(H(p), [m.N[v], m.N[v + 1], m.N[v + 2]], cellUV(CELL.hair, an, (.17 - p[1]) / .4), [a, a, a], p[1] < -.09 ? [[B.head, .6], [B.neck, .4]] : [[B.head, 1]], [.62, 3, 0], still ? null : headMorph(p)); } for (const i of m.I) I.push(base + i); };
   if (d.hair.style !== 'bald') shell(hairField(d, hf), [-.125, d.hair.style === 'long' ? -.23 : -.12, -.18], [.125, .17, .11], .0062, true);
   if (d.beard) shell(beardField(d, hf), [-.085, -.15, -.03], [.085, -.02, .115], .0052);
 
   // hands, in the bind pose of the hand bones
   for (const s of [1, -1]) {
-    const m = surfaceNets(handField(d, s), [-.045, -.09 - .085 * d.fingers, -.05], [.045, .035, .075], .0052 * q), bi = s > 0 ? B.handL : B.handR, w = J[bi], ca = Math.cos(ARM_A * s), sa = Math.sin(ARM_A * s), rot = (x, y, z) => [x * ca - y * sa, x * sa + y * ca, z], base = V.p.length / 3;
+    const m = surfaceNets(handField(d, s), [-.045, -.09 - .085 * d.fingers, -.05], [.045, .035, .075], .0052 * (q + hq) / 2), bi = s > 0 ? B.handL : B.handR, w = J[bi], ca = Math.cos(ARM_A * s), sa = Math.sin(ARM_A * s), rot = (x, y, z) => [x * ca - y * sa, x * sa + y * ca, z], base = V.p.length / 3;
     for (let v = 0; v < m.P.length; v += 3) { const [x, y, z] = [m.P[v], m.P[v + 1], m.P[v + 2]], p = rot(x, y, z), t = smooth(-.075, -.1, y) * (z > .045 ? 0 : 1), a = m.A[v / 3]; add(p.map((c, i) => c + w[i]), rot(m.N[v], m.N[v + 1], m.N[v + 2]), cellUV(CELL.skin, (z + .05) / .13, -y / .2), y < -.082 - .06 * d.fingers && d.caller ? [.35, .28, .28] : [a, a * .96, a * .94], [[bi, 1 - t], [bi + 1, t]], [.6, 2, 0]); } for (const i of m.I) I.push(base + i);
   }
 
@@ -350,6 +350,9 @@ export function buildHuman(def, q = 1, atlas = 1024) {
   const canvas = paintAtlas(d, atlas);
   return { geometry: g, canvas, J, d, headAt };
 }
+
+// The same body painted for someone else: new skin, hair, clothes and hat, no new geometry.
+export function repaint(built, def, atlas) { const d = { ...built.d, ...def, face: built.d.face }; return { geometry: built.geometry, canvas: paintAtlas(d, atlas), J: built.J, d, headAt: built.headAt }; }
 
 // ---------- shared material ----------
 let detailTex;
